@@ -380,6 +380,11 @@ bool parens_match(const char *offset_decl, size_t *pair_count) {
   return true;
 }
 
+bool is_delimiter(const char c) {
+  return (('(' == c) || (')' == c) || ('[' == c) || (']' == c) || (';' == c) ||
+          ('{' == c) || ('}' == c) || (';' == c) || (',' == c) || (':' == c));
+}
+
 /* A true return value means no errors. */
 bool check_for_function_ptr(struct parser_props *parser,
                             const char *offset_decl) {
@@ -2600,6 +2605,7 @@ size_t gettoken(struct parser_props *parser, const char *declstring,
     }
     return tokenoffset;
   }
+  tokenoffset += trim_leading_whitespace(declstring + tokenoffset, trimmed);
   nextchar = *(declstring + tokenoffset);
   /* The token has multiple characters, so copy them all. */
   for (int copied_ctr = 0; copied_ctr < (int)(num_remaining_chars - trimnum);
@@ -2623,6 +2629,8 @@ size_t gettoken(struct parser_props *parser, const char *declstring,
             parser->has_enum_constants = true;
             /* Move past curly braces. */
             tokenoffset++;
+            tokenoffset +=
+                trim_leading_whitespace(declstring + tokenoffset, trimmed);
             nextchar = *(declstring + tokenoffset);
             continue;
           }
@@ -2643,6 +2651,12 @@ size_t gettoken(struct parser_props *parser, const char *declstring,
           return 0;
         } else if ((',' == nextchar) && parser->is_declarator_list) {
           tokenoffset++;
+        } else if (is_delimiter(nextchar) || isblank(nextchar)) {
+          break;
+        } else {
+          fprintf(parser->err_stream, "Junk trailing declaration: %s\n",
+                  declstring + tokenoffset);
+          return 0;
         }
         break; /* end of if (is_following_name_char(nextchar)) */
       } else if (((trimnum == tokenoffset) || (0 == tokenoffset)) &&
@@ -2652,6 +2666,9 @@ size_t gettoken(struct parser_props *parser, const char *declstring,
         return 0;
       }
     } else {
+      if ('*' == nextchar) {
+        break;
+      }
       /*
        * We are looking for a type but we might first see a qualifier composed
        * of name_chars.
@@ -3068,19 +3085,28 @@ size_t load_stack(struct parser_props *parser, char *user_input) {
   if (MAXIDENTIFIERS < parser->num_identifiers) {
     return 0;
   }
-  if ((parser->cursor < strlen(user_input)) &&
-      (has_any_name_chars(user_input + parser->cursor))) {
-    if ((parser->has_function_params && strchr(user_input, ')') &&
-         (!parser->is_variadic)) ||
-        (parser->has_struct_or_union_members && strchr(user_input, '}')) ||
-        (parser->num_identifiers &&
-         parser->ident.is_bitfield[parser->num_identifiers - 1])) {
-      if (!handled_extended_parsing(parser, user_input, &this_token)) {
+  if (parser->cursor < strlen(user_input)) {
+    if (has_any_name_chars(user_input + parser->cursor)) {
+      if ((parser->has_function_params && strchr(user_input, ')') &&
+           (!parser->is_variadic)) ||
+          (parser->has_struct_or_union_members && strchr(user_input, '}')) ||
+          (parser->num_identifiers &&
+           parser->ident.is_bitfield[parser->num_identifiers - 1])) {
+        if (!handled_extended_parsing(parser, user_input, &this_token)) {
+          __fpurge(parser->out_stream);
+          return 0;
+        }
+      } else {
+        /* There is unclassifiable junk at the end of the expression. */
+        fprintf(parser->err_stream,
+                "Expression ends with erroneous output: %s\n",
+                user_input + parser->cursor);
         __fpurge(parser->out_stream);
         return 0;
       }
-    } else {
-      /* There is unclassifiable junk at the end of the expression. */
+    } else if ((parser->has_function_params) &&
+               !(parser->is_variadic || parser->is_function_ptr ||
+                 (parser->next && parser->next->is_function_ptr))) {
       fprintf(parser->err_stream, "Expression ends with erroneous output: %s\n",
               user_input + parser->cursor);
       __fpurge(parser->out_stream);

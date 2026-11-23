@@ -2605,7 +2605,6 @@ size_t gettoken(struct parser_props *parser, const char *declstring,
     }
     return tokenoffset;
   }
-  tokenoffset += trim_leading_whitespace(declstring + tokenoffset, trimmed);
   nextchar = *(declstring + tokenoffset);
   /* The token has multiple characters, so copy them all. */
   for (int copied_ctr = 0; copied_ctr < (int)(num_remaining_chars - trimnum);
@@ -2629,8 +2628,6 @@ size_t gettoken(struct parser_props *parser, const char *declstring,
             parser->has_enum_constants = true;
             /* Move past curly braces. */
             tokenoffset++;
-            tokenoffset +=
-                trim_leading_whitespace(declstring + tokenoffset, trimmed);
             nextchar = *(declstring + tokenoffset);
             continue;
           }
@@ -2666,9 +2663,6 @@ size_t gettoken(struct parser_props *parser, const char *declstring,
         return 0;
       }
     } else {
-      if ('*' == nextchar) {
-        break;
-      }
       /*
        * We are looking for a type but we might first see a qualifier composed
        * of name_chars.

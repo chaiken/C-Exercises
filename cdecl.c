@@ -1620,8 +1620,6 @@ bool process_secondary_params(struct parser_props *parser, char *user_input) {
         continue;
       }
       break;
-    } else {
-      return false;
     }
     tail_parser = get_tail_parser(parser);
   }

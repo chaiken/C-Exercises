@@ -1575,8 +1575,7 @@ bool process_secondary_params(struct parser_props *parser, char *user_input) {
         if (V_ERROR == v_state) {
           return false;
         }
-        if (V_VALID == v_state) {
-          progress_ptr = user_input + parser->cursor;
+        if (V_VALID == v_state && params_parser->parent) {
           params_parser->parent->is_variadic = true;
         }
         break;

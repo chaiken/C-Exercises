@@ -1549,7 +1549,7 @@ bool process_secondary_params(struct parser_props *parser, char *user_input) {
        */
       params_parser = make_parser(tail_parser);
       params_parser->parent = parser;
-    }
+    } /* has_any_name_chars() */
     /*
      * There may be more than one function parameter or struct member yet to
      * process.
@@ -1620,7 +1620,7 @@ bool process_secondary_params(struct parser_props *parser, char *user_input) {
         continue;
       }
       break;
-    }
+    } /* parser->has_function_params || parser->has_struct_or_union_members */
     tail_parser = get_tail_parser(parser);
   }
   /*

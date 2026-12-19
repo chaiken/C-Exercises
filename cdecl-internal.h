@@ -125,13 +125,14 @@ struct parser_props {
   bool has_function_params;
   bool has_struct_or_union_members;
   char enumerator_list[MAXTOKENLEN];
-  size_t num_identifiers;
   /* These parameters describe the internal parser state. */
+  size_t num_identifiers;
   size_t cursor;
   size_t stacklen;
   char start_delim;
   char end_delim;
   char separator;
+  /* These parameters describe the data members of the parser context. */
   struct token stack[MAXTOKENS];
   struct identifier_props ident;
   struct parser_props *prev;

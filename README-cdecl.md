@@ -2,20 +2,13 @@
 
 ## Overview
 
-`cdecl` is a C parser written in C.  The code interprets pre-processed
-declarations and removes initializations, which are arguably part of the runtime
-rather than declarations.  Nearly all of the C11 standard is implemented
-excepting Unicode support, which would require a replacement of all
-string-mangling functions with their wide-character alternatives.
+`cdecl` is a C parser written in C.  The code interprets pre-processed declarations and outputs them as English sentences. Nearly all of the C11 standard is implemented excepting Unicode support, which would require replacement of all string-mangling functions with their wide-character alternatives.
 
-The output of `cdecl` is English sentences which are generated from an
-array-backed stack of tokens at program exit.  It should be straightforward to
-modify the code to output an actual AST since the program implicitly assembles
-the data from which one is constituted.
+Execution begins by stripping comments, quotation marks and a terminating semicolon.  Initializations are ignored since they are arguably part of program execution rather than parsing.  Once the input has been prepared, execution enters the stack-loading main loop and from there the tokenizer.  The tokenizer passes strings to code which classifies them and performs some degree of sanity-checking.  The output stage traverses the array-backed stack(s) created by the loader and prints corresponding English words.  It should be straightforward to modify the code to output an actual AST since the program implicitly assembles the data from which one is constituted.
 
 ### Further limitations
 
-`cdecl` processes input one line at a time and has no stored state.   While the program correctly processes typedefs, it therefore makes no use of the declared types in subsequent processing, nor does it consider the content of included headers processing whole files.
+`cdecl` processes input one line at a time and has no stored state.   While the program correctly processes typedefs, it therefore makes no use of the declared types in subsequent processing, nor does it consider the content of included headers when processing whole files.
 
 ## How to run the program
 
@@ -32,11 +25,21 @@ $ echo "uint64_t hash(const char *seed, uint64_t key);" | ./cdecl -
 hash is a(n) function which returns uint64_t and takes param(s) seed is a(n) pointer to const char and key is a(n) uint64_t
 ```
 
-A third possibility 
+A third possibility is to process entire header files at once with the
+`preprocess-and-strip-header.sh` shell script:
+
+```console
+$ ./preprocess-and-strip-header.sh /usr/include/stdlib.h
+
+Input: extern int getloadavg (double __loadavg[], int __nelem);
+getloadavg is a(n) function which returns int and takes param(s) __loadavg is a(n) array of double and __nelem is a(n) int and which has static storage duration and external linkage
+```
+
+Unfortunately the shell script is pretty stupid and does not handle multiline data structures, meaning that longer structs, unions, arrays and functions are not correctly passed to `cdecl`.
 
 ## Internals
 
-The stack is constructed in parallel with the creation of a parser context in `struct parser_props`.  The parser context retains the state variables which are determined as parsing proceeds.
+The stack is populated in parallel with the creation of a parser context in `struct parser_props`.  The parser context holds the data structures and retains the state variables which are determined as parsing proceeds.
 
 ```c
 struct parser_props {
@@ -55,18 +58,20 @@ struct parser_props {
   bool is_declarator_list;
   bool is_inline;
   bool is_comment;
+  bool is_variadic;
   /* Enumeration, function and struct objects contain subsidiary objects. */
   bool has_enum_constants;
   bool has_function_params;
   bool has_struct_or_union_members;
   char enumerator_list[MAXTOKENLEN];
-  size_t num_identifiers;
   /* These parameters describe the internal parser state. */
+  size_t num_identifiers;
   size_t cursor;
   size_t stacklen;
   char start_delim;
   char end_delim;
   char separator;
+  /* These parameters describe the data members of the parser context. */
   struct token stack[MAXTOKENS];
   struct identifier_props ident;
   struct parser_props *prev;
@@ -104,7 +109,7 @@ b is a(n) array of and a is a(n) uint32_t
 
 ### Nested objects
 
-In order to support nested objects like function parameters and struct/union members, the parser spawns subparsers whose order is maintained in a singly linked list. Parsers are spawned every time the logic encounters a new function parameter or struct/union member.  Subparsers are necessary because the state variables which apply to the top-level struct, union or function may not apply to function parameters or struct/union members.  For example, one function parameter may be const char*, while another may be an enum.  The output section of the program walks the parser list and frees the elements as their output is printed.  The progressive linking of new parsers into the list is made visible via the cdecl-debug binary.
+In order to support nested objects like function parameters and struct/union members, the parser spawns subparsers whose order is maintained in a singly linked list.  Subparsers are necessary because the state variables which apply to the top-level struct, union or function may not apply to function parameters or struct/union members.  For example, one function parameter may be const char*, while another may be an enum.  The output section of the program walks the parser list and frees the elements as their output is printed.  The progressive linking of new parsers into the list is made visible via the cdecl-debug binary.
 
 ```console
 $ make cdecl-debug
@@ -121,7 +126,7 @@ Enumerations do not require subsidiary parsers to handle any enumeration constan
 
 ### Compound type names and instance names
 
-`struct` is not a type name, nor are `union` and `enum`.   These keywords need accompanying identifiers to specify a type.   When one of them is encountered, the parser copies an adjacent identifier into the type name, or else registers an error.   Any subsequent top-level identifiers are names of an instance of the struct, union or enum rather than part of the type name.
+`struct` is not a type name, nor are `union` and `enum`.   These keywords need accompanying identifiers to specify a type.   When one of them is encountered, the parser either copies an adjacent identifier into the type name or registers an error if a needed identifier is missing.   Any subsequent top-level identifiers are names of an instance of the struct, union or enum rather than part of the type name.
 
 ## Tight-binding of array, bitfield and pointer properties
 
@@ -165,11 +170,11 @@ One might naively expect instead an array of structs parser_props
 struct identifier_props iprops[MAXIDENTIFERS] {};
 ```
 
-That kind of data structure exemplifies the [array-of-structs antipattern](https://en.wikipedia.org/wiki/AoS_and_SoA) which maximizes thrashing of cache lines.  While efficiency and SIMD friendliness are hardly critical for this toy program, the code is written in the more performant way.   Thanks to Glenn for explaining these concepts.
+That kind of data structure exemplifies the [array-of-structs antipattern](https://en.wikipedia.org/wiki/AoS_and_SoA) which maximizes thrashing of cache lines.  While efficiency and SIMD friendliness are hardly critical for this toy program, the code is written in the more performant way.   Thanks to Glenn E. for explaining these concepts.
 
 ## Compatibility of object properties
 
-Various combinations of object properties are not compatible with one another.   Thus `double` cannot be the type of a bitfield and only pointers can have the `restrict` property.    Evaluating the compatibility of qualifiers and types is complicated by the fact that qualifiers like `volatile` and `const` modify (for example) the return value of a function and occur before the type, but `const` and `restrict`r appear after the type and the identifier.   The parser is therefore unable in some cases to assess compatibility until parsing is complete and the output stage runs.
+Various combinations of object properties are not compatible with one another.   Thus `double` cannot be the type of a bitfield and only pointers can have the `restrict` property.    Evaluating the compatibility of qualifiers and types is complicated by the fact that qualifiers like `volatile` and `const` modify (for example) the return value of a function and occur before the type, but `const` and `restrict` appear after the type and the identifier.   The parser is therefore unable in some cases to assess compatibility until parsing is complete and the output stage runs.  `cdecl` has in general too much mixing of concerns between normalizing, stack-loading, tokenizing, classifying, error-checking and output code, but the need to move backwards and forwards over the input makes the complexity hard to avoid.
 
 ## Unit tests
 
@@ -195,4 +200,4 @@ __cmpxchg is a(n) inline function which returns unsigned long and takes param(s)
 ==447977== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
 ```
 
-The tests are compiled with [ASAN and UBSAN](https://github.com/google/sanitizers).  [clangtidy](https://clang.llvm.org/extra/clang-tidy/) reports that the code is clean except for many false-positive memory-leak reports.   While clang-tidy finds many actual bugs, it is (unlike valgrind) not aware of the [`__cleanup__` attribute](https://accu.org/journals/overload/34/192/chaiken/), which both GCC and clang have supported since 2006.
+The tests are compiled with [ASAN and UBSAN](https://github.com/google/sanitizers).  [clangtidy](https://clang.llvm.org/extra/clang-tidy/) reports that the code is clean except for many false-positive memory-leak reports.   While clang-tidy finds many actual bugs, it is (unlike valgrind) not aware of the [`__cleanup__` compiler attribute](https://accu.org/journals/overload/34/192/chaiken/), which both GCC and clang have supported since 2006.

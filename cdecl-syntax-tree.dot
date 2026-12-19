@@ -1,0 +1,46 @@
+/*
+vertical linked list of parsers
+tertiary parsers at 45 degrees
+quaternary parsers at 90 degrees
+
+Each parser has an attached identifier_props struct (giant brackets), which contains the 5 arrays.
+Each array is a set of contiguous boxes.
+
+*/
+
+digraph LL {
+	rankdir=TB
+
+	bgcolor= white
+
+	p0 [label="parser0", shape=box, style=filled, fillcolor=yellow];
+	p1 [label="parser1", shape=box, style=filled, fillcolor=yellow];
+	p2 [label="parser2", shape=box, style=filled, fillcolor=yellow];
+
+	p0 -> p1 -> p2;
+
+	subgraph identprops0 {
+		label="with 4 identifiers"
+		rankdir=LR
+	    	ad0 [label="{{array dimensions} | { 0 | 1 | 2 | 3}}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
+	    	al0 [label="{{array lengths} | { 0 | 1 | 2 | 3}}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
+	    	ld0 [label="{{last dimension} | { 0 | 1 | 2 | 3}}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
+	    	ib0 [label="{{is bitfield} | { 0 | 1 | 2 | 3}}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
+	    	bw0 [label="{{bitfield width} | { 0 | 1 | 2 | 3}}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
+	}
+
+	p0:e -> ad0:w -> al0:w -> ld0:w -> ib0:w -> bw0:w;
+
+	subgraph identprops1 {
+		label="with 2 identifiers"
+		rankdir=LR
+	    	ad1 [label="{{array dimensions} | { 0 | 1 }}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
+	    	al1 [label="{{array lengths} | { 0 | 1 }}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
+	    	ld1 [label="{{last dimension} | { 0 | 1 }}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
+	    	ib1 [label="{{is bitfield} | { 0 | 1 }}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
+	    	bw1 [label="{{bitfield width} | { 0 | 1 }}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
+	}
+
+	p1:e -> ad1:w -> al1:w -> ld1:w -> ib1:w -> bw1:w;
+
+}

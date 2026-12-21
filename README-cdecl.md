@@ -178,7 +178,17 @@ Various combinations of object properties are not compatible with one another.  
 
 ## Unit tests
 
-`cdecl` has over 400 unit tests based on the [googletest](https://github.com/google/googletest) framework.  As noted in the [README](https://github.com/chaiken/C-Exercises/blob/master/README) file, compilation proceeds via a hack copied from [Mike Long](https://github.com/meekrosoft).   Because of the baroque manner in which the tests are compiled, I've not been able to get `gcov` to work with them.  [Valgrind](https://valgrind.org) works fine with the binary:
+`cdecl` has over 400 unit tests based on the [googletest](https://github.com/google/googletest) framework.
+
+### How to run the tests
+
+```console
+$ make cdecl_test && ./cdecl_test
+```
+
+### Memory safety and sanitizers
+
+As noted in the [README](https://github.com/chaiken/C-Exercises/blob/master/README) file, compilation proceeds via a hack copied from [Mike Long](https://github.com/meekrosoft).  Because of the baroque manner in which the tests are compiled, I've not been able to get `gcov` to work with them.  [Valgrind](https://valgrind.org) works fine with the binary:
 
 ```console
 $ valgrind ./cdecl-valgrind "static inline unsigned long __cmpxchg(volatile void *ptr, unsigned long old, unsigned long new, int size);"

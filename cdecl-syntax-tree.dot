@@ -9,7 +9,7 @@ Each array is a set of contiguous boxes.
 */
 
 digraph LL {
-	graph [fontsize=12,label="int a, (*b)(struct c*, struct d*);",labelfontsize=24,labelloc="t"];
+	graph [fontsize=20,label="int a, (*b)(struct c*, struct d*);",labelfontsize=28,labelloc="t"];
 	rankdir=TB
 
 	bgcolor= white
@@ -28,7 +28,7 @@ digraph LL {
 	    	bw0 [label="{{bitfield width} | { 0 | 1 }}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
 	}
 
-	p0:n -> ad0 [label="2 Identifiers"] ;
+	p0:n -> ad0 [label="2 Identifiers:\na, b"] ;
 	ad0:s-> al0:s -> ld0:s -> ib0:s -> bw0:s;
 
 	subgraph identprops1 {
@@ -40,7 +40,7 @@ digraph LL {
 	}
 
 
-	p1:e -> ad1:e [label="1 Identifier"];
+	p1:e -> ad1:e [label="1 Identifier:\nc"];
 	ad1:e-> al1:e -> ld1:e -> ib1:e -> bw1:e;
 
 	subgraph identprops2 {
@@ -51,7 +51,7 @@ digraph LL {
 	    	bw2 [label="{{bitfield width} | { 0 }}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
 	}
 
-	p2:w -> ad2 [label="1 Identifier"] ;
+	p2:w -> ad2 [label="1 Identifier:\nd"] ;
 	ad2:w-> al2:e -> ld2:e -> ib2:e -> bw2:e;
 
 }

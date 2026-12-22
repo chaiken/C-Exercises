@@ -9,27 +9,50 @@ Each array is a set of contiguous boxes.
 */
 
 digraph LL {
-	graph [fontsize=20,label="int a, (*b)(struct c*, struct d*);",labelfontsize=28,labelloc="t"];
-	rankdir=TB
+	graph [fontsize=20,label="input: int a[2][], (*b)(struct c*, double d);",labelfontsize=28,labelloc="t"];
+	rankdir = TB;
+	bgcolor= white;
 
-	bgcolor= white
+  subgraph cluster_key {
+		label = "Key";		 
+		rankdir = TB;
 
-	p0 [label="parser0", shape=oval, style=filled, fillcolor=yellow];
-	p1 [label="parser1", shape=oval, style=filled, fillcolor=yellow];
-	p2 [label="parser2", shape=oval, style=filled, fillcolor=yellow];
+		key0 [label="parsers", shape=oval, style=filled, fillcolor=yellow]
+		key1 [label="parser\nstacks" shape=box, style=filled, fillcolor=lightblue, fontsize=14]
+		key2 [label="identifier\nproperties\narrays" shape=Mrecord, style=filled,fillcolor=green, fontsize=14, color=yellow]
+  }
 
-	p0 -> p1 -> p2;
+	p0 [label="parser0", shape=oval, style=filled, fillcolor=yellow, rank=max]
+	p1 [label="parser1", shape=oval, style=filled, fillcolor=yellow]
+	p2 [label="parser2", shape=oval, style=filled, fillcolor=yellow]
+
+	// Line up the key with the top of the graph
+	key0:e -> p0:w [style=invis]
+	key1:e -> p1:w [style=invis]
+	key0:s -> key1:n [style=invis]
+	key1:s -> key2:n [style=invis]
+
+	p0:s -> p1:n;
+	p1:s -> p2:n;
 
 	subgraph identprops0 {
-		 ad0 [label="{{array dimensions} | { 0 | 1 }}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
-		 al0 [label="{{array lengths} | { 0 | 1 }}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
-		 ld0 [label="{{last dimension} | { 0 | 1 }}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
-		 ib0 [label="{{is bitfield} | { 0 | 1 }}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
-		 bw0 [label="{{bitfield width} | { 0 | 1 }}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
+		 ad0 [label="{{array dimensions} | { 2 | 0 }}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
+		 al0 [label="{{array lengths} | { 1 | 0 }}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
+		 ld0 [label="{{last dimension} | { false | false }}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
+		 ib0 [label="{{is bitfield} | { false | false }}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
+		 bw0 [label="{{bitfield width} | { 0 | 0 }}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
 	}
 
-	p0:n -> ad0 [label="2 Identifiers:\na, b"] ;
-	ad0:s-> al0:s -> ld0:s -> ib0:s -> bw0:s;
+	subgraph stack0 {
+		 s0 [label="identifier b\n*\nidentifier a\nlength 2\ntype int\n",shape=box, style=filled, fillcolor=lightblue];
+	}
+
+	p0:e -> ad0:n [xlabel="2 Identifiers:\na, b"] ;
+	ad0:s -> al0:n;
+	al0:s -> ld0:n;
+	ld0:s -> ib0:n;
+	ib0:s -> bw0:n;
+	p0:w ->s0:n [label="stack depth 5"];
 
 	subgraph identprops1 {
 		 ad1 [label="{{array dimensions} | { 0 }}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
@@ -39,9 +62,16 @@ digraph LL {
 		 bw1 [label="{{bitfield width} | { 0 }}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
 	}
 
+	subgraph stack1 {
+		 s1 [label="*\nstruct c", shape=box, style=filled, fillcolor=lightblue];
+	}
 
-	p1:e -> ad1:e [label="1 Identifier:\nc"];
-	ad1:e-> al1:e -> ld1:e -> ib1:e -> bw1:e;
+	p1:e -> ad1:n [xlabel="1 Identifier:\nc"];
+	ad1:s-> al1:n;
+	al1:s-> ld1:n;
+	ld1:s -> ib1:n;
+	ib1:s-> bw1:n;
+	p1:w -> s1:n [xlabel="stack depth 2"];
 
 	subgraph identprops2 {
 		 ad2 [label="{{array dimensions} | { 0 }}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
@@ -51,7 +81,18 @@ digraph LL {
 		 bw2 [label="{{bitfield width} | { 0 }}", shape=Mrecord, style=filled, fillcolor=green, fontsize=8, fontcolor=yellow];
 	}
 
-	p2:w -> ad2 [label="1 Identifier:\nd"] ;
-	ad2:w-> al2:e -> ld2:e -> ib2:e -> bw2:e;
+	subgraph stack2 {
+		 s2 [label="identifier d\ntype double", shape=box, style=filled, fillcolor=lightblue];
+	}
+
+	p2:e -> ad2:n [xlabel="1 Identifier:\nd"];
+	ad2:s -> al2:n;
+	al2:s -> ld2:n;
+	ld2:s -> ib2:n;
+	ib2:s -> bw2:n;
+	p2:w -> s2:n [xlabel="stack depth 2"];
+
+Footer [label="output: b is a(n) pointer to a function which returns\nand a is a(n) array of 2x? int\nand takes param(s) pointer to struct c and\nd is a(n) double", shape=box];
+bw2:s -> Footer:n [style=invis]
 
 }

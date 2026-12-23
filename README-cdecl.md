@@ -4,7 +4,9 @@
 
 `cdecl` is a C parser written in C.  The code interprets pre-processed declarations and outputs them as English sentences. Nearly all of the C11 standard is implemented excepting Unicode support, which would require replacement of all string-mangling functions with their wide-character alternatives.
 
-Execution begins by stripping comments, quotation marks and a terminating semicolon.  Initializations are ignored since they are arguably part of program execution rather than parsing.  Once the input has been prepared, execution enters the stack-loading main loop and from there the tokenizer.  The tokenizer passes strings to code which classifies them and performs some degree of sanity-checking.  The output stage traverses the array-backed stack(s) created by the loader and prints corresponding English words.  It should be straightforward to modify the code to output an actual AST since the program implicitly assembles the data from which one is constituted.
+Execution begins by stripping comments, quotation marks and a terminating semicolon.  Initializations are ignored since they are arguably part of program execution rather than parsing.  Once the input has been prepared, execution enters the stack-loading main loop and from there the tokenizer.  The tokenizer passes strings to code which classifies them and performs some degree of sanity-checking.  The output stage traverses the array-backed stack(s) created by the loader and prints corresponding English words.  It should be straightforward to modify the code to output an actual AST since the program implicitly assembles the data from which one is constituted.   Below is an image illustrating the data structures in an actual query.
+
+[![Sample cdecl syntax tree showing linked lists of parsers, the parser stacks and arrays of identifier properties](https://github.com/chaiken/C-Exercises/blob/master/cdecl-syntax-tree.png)]
 
 ### Further limitations
 
